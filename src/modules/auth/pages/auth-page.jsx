@@ -1,0 +1,36 @@
+import { useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
+import { api } from '../../../shared/lib/api.js';
+import { RecordForm } from '../../../shared/components/form/record-form.jsx';
+import { Skeleton } from '../../../shared/components/ui/index.jsx';
+
+const raw = { toForm: (v) => v ?? '', fromForm: (v) => v };
+export const passwordField = (props) => ({
+  convert: raw, rule: z.string().min(1, `${props.label} is required`), ...props,
+  render: ({ id, value, onChange }) => <input id={id} type="password" autoComplete={props.autoComplete} className="control" value={value} onChange={(e) => onChange(e.target.value)} />,
+});
+export const newPasswordRule = z.string().min(10, 'Use at least 10 characters').max(72, 'Use at most 72 characters');
+const email = { name: 'email', label: 'Email', type: 'email', autoComplete: 'username', rule: z.email('Enter a valid email address') };
+const LOGIN = [email, passwordField({ name: 'password', label: 'Password', autoComplete: 'current-password' })];
+const REGISTER = [
+  { name: 'name', label: 'Your name', required: true, max: 80, autoComplete: 'name' }, email,
+  passwordField({ name: 'password', label: 'Password', autoComplete: 'new-password', rule: newPasswordRule, hint: 'At least 10 characters.' }),
+];
+
+export function AuthPage({ onSignedIn }) {
+  const status = useQuery({ queryKey: ['auth-status'], queryFn: () => api.get('/auth/status') });
+  const isNew = status.data?.registrationOpen;
+  return (
+    <main className="grid min-h-dvh place-items-center p-4">
+      <div className="w-full max-w-sm">
+        <img src="/icon.svg" alt="" className="mb-5 size-12" />
+        <h1 className="text-2xl font-semibold tracking-tight">{isNew ? 'Set up your organizer' : 'Welcome back'}</h1>
+        <p className="mt-1 mb-6 text-muted">{isNew ? 'This creates the owner account. Registration closes afterwards.' : 'Log in to see your day.'}</p>
+        {status.isPending ? <Skeleton className="h-56" /> : (
+          <RecordForm key={String(isNew)} fields={isNew ? REGISTER : LOGIN} submitLabel={isNew ? 'Create account' : 'Log in'}
+            onSubmit={async (v) => onSignedIn((await api.post(isNew ? '/auth/register' : '/auth/login', v)).user)} />
+        )}
+      </div>
+    </main>
+  );
+}

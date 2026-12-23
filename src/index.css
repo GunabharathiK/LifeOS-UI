@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+@theme {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #f6f7f3;
+  --color-surface: #ffffff;
+  --color-sand: #ecebe3;
+  --color-line: #dfdfd5;
+  --color-ink: #2a2e2a;
+  --color-muted: #636a62;
+  --color-sage-50: #eef3ec;
+  --color-sage-100: #dfe8dc;
+  --color-sage-300: #a9bfa6;
+  --color-sage-500: #6b8a6d;
+  --color-sage-600: #4c6650;
+  --color-sage-700: #3a5040;
+  --color-sun: #e0a23a;
+  --color-sun-soft: #fbf1dc;
+  --color-sun-ink: #83560c;
+  --color-rose: #b0483c;
+  --color-rose-soft: #f9e9e6;
+  --shadow-card: 0 1px 2px rgb(58 80 64 / 0.05);
+  --shadow-pop: 0 12px 40px -8px rgb(42 46 42 / 0.22);
+}
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-paper font-sans text-ink antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  button, [role='button'], select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-sage-600); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+}
+@utility control {
+  @apply block w-full min-h-11 rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 aria-invalid:border-rose sm:min-h-10 sm:text-sm;
+}
+
+@media print {
+  aside, header.sticky, nav, [data-sonner-toaster] { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  body { background: #fff; }
+}
