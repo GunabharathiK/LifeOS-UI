@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../../shared/lib/api.js';
+import { api, apiUrl } from '../../shared/lib/api.js';
 import * as crypt from './lib/crypto.js';
 import { inBatches, parseBackup, reencrypt } from './lib/backup.js';
 import { clearCopied } from './lib/clipboard.js';
@@ -43,7 +43,7 @@ export function VaultProvider({ children }) {
     clearCopied();
     if (reason === 'expired') return;
     if (leavingPage) {
-      fetch('/api/vault/lock', { method: 'POST', keepalive: true, credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'mlo', 'X-Vault-Token': s.token }, body: JSON.stringify({ reason }) }).catch(() => {});
+      fetch(apiUrl('/vault/lock'), { method: 'POST', keepalive: true, credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'mlo', 'X-Vault-Token': s.token }, body: JSON.stringify({ reason }) }).catch(() => {});
     } else send('POST', '/lock', { reason }, s.token).catch(() => {});
   }, []);
 

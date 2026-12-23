@@ -13,7 +13,8 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Requests to `/api` are passed on to http://localhost:4000 (see `vite.config.js`), so there are no settings or secrets here.
+Open http://localhost:5173. Requests to `/api` are passed on to `VITE_API_URL` from `.env`, or to http://localhost:4000
+if it is not set (see `vite.config.js`).
 
 ## Tests
 
@@ -35,5 +36,8 @@ They use the installed Microsoft Edge. Set `PW_CHANNEL=chrome` to use Chrome.
 
 ## Deploy
 
-`npm run build` writes the app to `dist/`. The API serves that folder in production, so both share one address, which sign-in
+On Vercel, `vercel.json` passes `/api` on to the API on Render; change the address there if the API moves. The API's
+`CLIENT_ORIGINS` must include the Vercel address, or logging in is refused with "Request blocked".
+
+Without Vercel, `npm run build` writes the app to `dist/`. The API serves that folder in production, so both share one address, which sign-in
 relies on. See `docs/DEPLOYMENT.md` in LifeOS-API. The architecture, module rules and API are described in that `docs` folder too.

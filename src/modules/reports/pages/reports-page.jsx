@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, Printer } from 'lucide-react';
 import { ColumnChart, RankedBars, SERIES, TrendChart } from '../../../shared/components/charts.jsx';
+import { apiUrl } from '../../../shared/lib/api.js';
 import { Button, Card, Empty, PageHeader, QueryState, Skeleton, Tabs } from '../../../shared/components/ui/index.jsx';
 import { addDays, addMonths, formatDate, formatMonth, monthOf, startOfWeek } from '../../../shared/lib/dates.js';
 import { useGet } from '../../../shared/lib/query.js';
@@ -62,7 +63,7 @@ export function ReportsPage() {
     <>
       <PageHeader title="Reports & Insights">
         <span className="contents print:hidden"><Button variant="secondary" icon={Printer} onClick={() => window.print()}>Print</Button>
-          <a download href={`/api/reports/export/${section}?from=${range.from}&to=${range.to}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold hover:bg-sand/60 sm:min-h-10"><Download className="size-4" aria-hidden />Export CSV</a></span>
+          <a download href={apiUrl(`/reports/export/${section}?from=${range.from}&to=${range.to}`)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold hover:bg-sand/60 sm:min-h-10"><Download className="size-4" aria-hidden />Export CSV</a></span>
       </PageHeader>
       <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
         <select aria-label="Period" className="control w-auto" value={preset} onChange={(e) => pick(e.target.value)}>{Object.entries(all).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}<option value="custom">Custom dates</option></select>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Cloud, HardDrive } from 'lucide-react';
+import { apiUrl } from '../../../shared/lib/api.js';
 import { Badge } from '../../../shared/components/ui/index.jsx';
 import { cn } from '../../../shared/lib/cn.js';
 import { useUser } from '../../auth/index.js';
@@ -14,7 +15,7 @@ export function Thumb({ item, className, iconClass }) {
   const [broken, setBroken] = useState(false);
   const Icon = KINDS[item.kind]?.[1] ?? KINDS.other[1];
   const picture = item.source === 'lifeos' && item.kind === 'image' && !broken;
-  return <span className={cn('grid shrink-0 place-items-center overflow-hidden bg-sage-50', className)}>{picture ? <img src={`/api/files/${item.id}/thumbnail`} alt="" loading="lazy" className="size-full object-cover" onError={() => setBroken(true)} /> : <Icon className={cn('size-5 text-sage-600', iconClass)} strokeWidth={1.6} aria-hidden />}</span>;
+  return <span className={cn('grid shrink-0 place-items-center overflow-hidden bg-sage-50', className)}>{picture ? <img src={apiUrl(`/files/${item.id}/thumbnail`)} alt="" loading="lazy" className="size-full object-cover" onError={() => setBroken(true)} /> : <Icon className={cn('size-5 text-sage-600', iconClass)} strokeWidth={1.6} aria-hidden />}</span>;
 }
 const about = (item, timezone) => [item.isFolder ? 'Folder' : item.kind === 'other' ? item.extension.toUpperCase() || 'File' : kindLabel(item.kind), !item.isFolder && item.size !== null && formatSize(item.size), formatDay(item.trashedAt ?? item.modifiedAt, timezone) && `${item.trashedAt ? 'Deleted ' : ''}${formatDay(item.trashedAt ?? item.modifiedAt, timezone)}`, item.owner && `From ${item.owner}`].filter(Boolean).join(', ');
 

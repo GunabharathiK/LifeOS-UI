@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { FileText, FolderOpen, ImagePlus, Paperclip, X } from 'lucide-react';
-import { api } from '../../../shared/lib/api.js';
+import { api, apiUrl } from '../../../shared/lib/api.js';
 import { cn } from '../../../shared/lib/cn.js';
 import { useGet } from '../../../shared/lib/query.js';
 import { Button, IconButton } from '../../../shared/components/ui/index.jsx';
@@ -9,7 +9,7 @@ import { FilePicker } from './picker.jsx';
 export const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
 /** Attachments may also be Office files, text and ZIP; the server checks them by content. */
 const ATTACH = `${ACCEPT},.gif,.doc,.docx,.txt,.csv,.xls,.xlsx,.ppt,.pptx,.zip`;
-export const fileUrl = (id) => `/api/files/${id}/content`;
+export const fileUrl = (id) => apiUrl(`/files/${id}/content`);
 export async function uploadFiles(files, path = '/files') {
   const body = new FormData();
   for (const f of files) body.append('files', f);

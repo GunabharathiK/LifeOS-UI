@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-export const api = axios.create({ baseURL: '/api', headers: { 'X-Requested-With': 'mlo' }, withCredentials: true });
+// Always this site's own address, so browsers keep the session cookie. Vite (vite.config.js) and Vercel (vercel.json) pass it on to the API.
+export const API_BASE = '/api';
+export const apiUrl = (path) => `${API_BASE}${path}`;
+export const api = axios.create({ baseURL: API_BASE, headers: { 'X-Requested-With': 'mlo' }, withCredentials: true });
 
 export class ApiError extends Error {
   constructor({ message, code, status, details }) {

@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { File, FileArchive, FileImage, FileSpreadsheet, FileText, Film, Folder, Presentation } from 'lucide-react';
-import { api } from '../../shared/lib/api.js';
+import { api, apiUrl } from '../../shared/lib/api.js';
 import { formatDate, todayKey } from '../../shared/lib/dates.js';
 import { useGet } from '../../shared/lib/query.js';
 
@@ -23,7 +23,7 @@ export function formatSize(bytes) {
 }
 export const formatDay = (iso, timezone) => (iso ? formatDate(todayKey(timezone, new Date(iso))) : '');
 export const itemPath = ({ source, id }) => `/files/items/${source}/${id}`;
-export const contentUrl = (item, download) => `/api${itemPath(item)}/content${download ? '?download=true' : ''}`;
+export const contentUrl = (item, download) => apiUrl(`${itemPath(item)}/content${download ? '?download=true' : ''}`);
 /** Where opening an item leads. Each place keeps its own folders. */
 export const itemLink = (item) => (item.isFolder ? `/files/drive/${item.id}` : `/files/view/${item.source}/${item.id}`);
 export function download(item) {

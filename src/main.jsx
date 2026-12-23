@@ -8,9 +8,11 @@ import { AuthGate } from './modules/auth/index.js';
 import { ErrorBoundary } from './app/layout/error-boundary.jsx';
 import { createQueryClient } from './shared/lib/query.js';
 import { setupPwa } from './shared/lib/pwa.js';
+import { setupKeepAlive } from './shared/lib/keep-alive.js';
 import './index.css';
 
 setupPwa();
+setupKeepAlive();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

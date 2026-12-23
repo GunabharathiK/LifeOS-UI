@@ -1,9 +1,10 @@
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(), tailwindcss(),
     VitePWA({
@@ -22,6 +23,10 @@ export default defineConfig({
       },
     }),
   ],
-  server: { port: 5173, strictPort: true, proxy: { '/api': 'http://localhost:4000' } },
+  // The browser only talks to this address, so the session cookie is same-origin even when the API is on another site.
+  server: {
+    port: 5173, strictPort: true,
+    proxy: { '/api': { target: loadEnv(mode, import.meta.dirname, 'VITE_').VITE_API_URL || 'http://localhost:4000', changeOrigin: true } },
+  },
   test: { environment: 'jsdom', setupFiles: './src/test/setup.js', include: ['src/**/*.test.{js,jsx}'], pool: 'vmThreads', maxWorkers: 2, testTimeout: 15_000 },
-});
+}));
