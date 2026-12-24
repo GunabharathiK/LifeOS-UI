@@ -4,7 +4,7 @@ import { RecordDialog, RecordForm } from '../../../shared/components/form/record
 import { Button, Card, Confirm, IconButton, PageHeader, QueryState, Tabs } from '../../../shared/components/ui/index.jsx';
 import { api } from '../../../shared/lib/api.js';
 import { useAction, useGet, useRemove } from '../../../shared/lib/query.js';
-import { AuthContext, newPasswordRule, passwordField } from '../../auth/index.js';
+import { AuthContext, newPasswordRule, PasskeySettings, passwordField } from '../../auth/index.js';
 
 import { NotificationSettings } from '../../notifications/index.js';
 
@@ -63,7 +63,7 @@ function Categories() {
     </>
   );
 }
-export const SETTINGS_SECTIONS = [['Profile and preferences', Profile], ['Notifications and app', NotificationSettings], ['Categories', Categories], ['Password and sessions', Security]];
+export const SETTINGS_SECTIONS = [['Profile and preferences', Profile], ['Notifications and app', NotificationSettings], ['Fingerprint and face login', PasskeySettings], ['Categories', Categories], ['Password and sessions', Security]];
 export function SettingsPage() {
   return (
     <>

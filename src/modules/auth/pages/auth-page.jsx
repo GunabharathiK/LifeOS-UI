@@ -1,8 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Fingerprint } from 'lucide-react';
 import { z } from 'zod';
 import { api } from '../../../shared/lib/api.js';
 import { RecordForm } from '../../../shared/components/form/record-form.jsx';
-import { Skeleton } from '../../../shared/components/ui/index.jsx';
+import { Button, Skeleton } from '../../../shared/components/ui/index.jsx';
+import { biometricLogin, canUseBiometrics } from '../passkeys.js';
 
 const raw = { toForm: (v) => v ?? '', fromForm: (v) => v };
 export const passwordField = (props) => ({
@@ -26,12 +28,20 @@ const REGISTER = [
 export function AuthPage({ onSignedIn }) {
   const status = useQuery({ queryKey: ['auth-status'], queryFn: () => api.get('/auth/status') });
   const isNew = status.data?.registrationOpen;
+  const able = useQuery({ queryKey: ['biometrics-available'], queryFn: canUseBiometrics, staleTime: Infinity });
+  const biometric = useMutation({ mutationFn: biometricLogin, onSuccess: onSignedIn, networkMode: 'always' });
   return (
     <main className="grid min-h-dvh place-items-center p-4">
       <div className="w-full max-w-sm">
         <img src="/icon.svg" alt="" className="mb-5 size-12" />
         <h1 className="text-2xl font-semibold tracking-tight">{isNew ? 'Set up your organizer' : 'Welcome back'}</h1>
         <p className="mt-1 mb-6 text-muted">{isNew ? 'This creates the owner account. Registration closes afterwards.' : 'Log in to see your day.'}</p>
+        {able.data && status.data?.passkeys && !isNew && (
+          <div className="mb-6 border-b border-line pb-6">
+            <Button className="w-full" icon={Fingerprint} loading={biometric.isPending} onClick={() => biometric.mutate()}>Use fingerprint or face</Button>
+            {biometric.isError && <p role="alert" className="mt-3 rounded-lg bg-rose-soft p-3 text-sm text-rose">{biometric.error.message}</p>}
+          </div>
+        )}
         {status.isPending ? <Skeleton className="h-56" /> : (
           <RecordForm key={String(isNew)} fields={isNew ? REGISTER : LOGIN} submitLabel={isNew ? 'Create account' : 'Log in'}
             onSubmit={async (v) => onSignedIn((await api.post(isNew ? '/auth/register' : '/auth/login', v)).user)} />
