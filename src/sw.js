@@ -18,6 +18,17 @@ self.addEventListener('push', (event) => {
   }));
 });
 
+// The browser can replace a subscription at any time, even with the app closed. The new one is registered straight away.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    const applicationServerKey = event.oldSubscription?.options?.applicationServerKey;
+    const sub = event.newSubscription ?? (applicationServerKey && await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey }));
+    if (!sub) return;
+    const { endpoint, keys } = sub.toJSON();
+    await fetch('/api/notifications/push', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'mlo' }, body: JSON.stringify({ endpoint, keys }) });
+  })());
+});
+
 const act = (id, body) => fetch(`/api/notifications/${id}/action`, {
   method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'mlo' }, body: JSON.stringify(body),
 });

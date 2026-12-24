@@ -24,7 +24,7 @@ export function mockApi(routes) {
 }
 export const renderApp = (ui, { route = '/' } = {}) => render(
   <QueryClientProvider client={createQueryClient()}>
-    <AuthContext.Provider value={{ user: testUser }}>
+    <AuthContext.Provider value={{ user: testUser, setUser: () => {} }}>
       <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
     </AuthContext.Provider>
   </QueryClientProvider>,

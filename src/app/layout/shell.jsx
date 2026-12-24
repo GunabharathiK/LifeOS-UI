@@ -4,6 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, WifiOff, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { AuthContext } from '../../modules/auth/index.js';
+import { NotificationPrompt } from '../../modules/notifications/index.js';
 import { MODULES } from '../modules.js';
 import { cn } from '../../shared/lib/cn.js';
 import { ActionMenu, Button, IconButton, SkeletonList } from '../../shared/components/ui/index.jsx';
@@ -89,6 +90,7 @@ export function Shell({ notifications }) {
           </div>
         </header>
         {!online && <p role="status" className="flex items-center justify-center gap-2 bg-sun-soft px-4 py-2 text-sm text-sun-ink"><WifiOff className="size-4" aria-hidden />You're offline. You can read what's already open, but changes can't be saved.</p>}
+        <NotificationPrompt hidden={!online || location.pathname === '/settings'} />
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-28 outline-none sm:px-6 sm:py-7 lg:pb-10">
           <ErrorBoundary resetKey={location.pathname}><Suspense fallback={<SkeletonList rows={5} />}><Outlet /></Suspense></ErrorBoundary>
         </main>
