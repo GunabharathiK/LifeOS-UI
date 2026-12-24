@@ -10,10 +10,16 @@ export const passwordField = (props) => ({
   render: ({ id, value, onChange }) => <input id={id} type="password" autoComplete={props.autoComplete} className="control" value={value} onChange={(e) => onChange(e.target.value)} />,
 });
 export const newPasswordRule = z.string().min(10, 'Use at least 10 characters').max(72, 'Use at most 72 characters');
-const email = { name: 'email', label: 'Email', type: 'email', autoComplete: 'username', rule: z.email('Enter a valid email address') };
-const LOGIN = [email, passwordField({ name: 'password', label: 'Password', autoComplete: 'current-password' })];
+/** 98765 43210, 098765-43210 and +91 98765 43210 all become 9876543210, as the server stores it. */
+const toPhone = (v) => v.replace(/[\s()-]/g, '').replace(/^(?:\+?91|0)(?=\d{10}$)/, '');
+const phone = {
+  name: 'phone', label: 'Mobile number', convert: { toForm: (v) => v ?? '', fromForm: toPhone },
+  rule: z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number'),
+  render: ({ id, value, onChange }) => <input id={id} type="tel" inputMode="tel" autoComplete="username" className="control" value={value} onChange={(e) => onChange(e.target.value)} />,
+};
+const LOGIN = [phone, passwordField({ name: 'password', label: 'Password', autoComplete: 'current-password' })];
 const REGISTER = [
-  { name: 'name', label: 'Your name', required: true, max: 80, autoComplete: 'name' }, email,
+  { name: 'name', label: 'Your name', required: true, max: 80, autoComplete: 'name' }, phone,
   passwordField({ name: 'password', label: 'Password', autoComplete: 'new-password', rule: newPasswordRule, hint: 'At least 10 characters.' }),
 ];
 

@@ -6,7 +6,7 @@ import { AuthContext } from '../modules/auth/index.js';
 import { api } from '../shared/lib/api.js';
 import { createQueryClient } from '../shared/lib/query.js';
 
-export const testUser = { id: 'u1', name: 'Asha Rao', email: 'a@example.com', timezone: 'Asia/Kolkata', preferences: { currency: 'INR', notifications: { inApp: true, push: true, mutedModules: [] } } };
+export const testUser = { id: 'u1', name: 'Asha Rao', phone: '9876543210', timezone: 'Asia/Kolkata', preferences: { currency: 'INR', notifications: { inApp: true, push: true, mutedModules: [] } } };
 
 /** routes: { 'GET /path': data | (body, params) => data }. Unknown calls fail the test loudly. */
 export function mockApi(routes) {
