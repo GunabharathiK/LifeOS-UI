@@ -73,6 +73,17 @@ describe('encryption', () => {
     expect(sent).not.toContain(PASSWORD); expect(sent).not.toContain(made.recoveryKey); expect(sent).not.toContain(made.recoveryKey.replaceAll('-', ''));
   });
 });
+describe('fingerprint unlock', () => {
+  it('opens the vault but not the PIN key, only with the same secret, and wipes the secret', async () => {
+    const secret = c.randomBytes(32); const again = secret.slice(); const { keys } = made.request.master;
+    const phone = await c.fromDevice(secret); const wrapped = await c.wrapForDevice(me, keys, phone);
+    expect(secret.every((b) => b === 0)).toBe(true); expect(phone.proof).not.toBe(me.proof); expect(phone.base.extractable).toBe(false);
+    const key = await c.openVaultKey(await c.fromDevice(again), wrapped);
+    expect(await c.openRecord(key, 'note', ID, await c.sealRecord(made.key, 'note', ID, 'x'))).toBe('x');
+    await expect(c.openVaultKey(await c.fromDevice(c.randomBytes(32)), wrapped)).rejects.toThrow();
+    await expect(c.openPin(key, ID, await c.sealPin((await c.openBothKeys(me, keys)).pin, ID, '4821'))).rejects.toThrow();
+  });
+});
 describe('changing the password and recovery', () => {
   it('opens old records after a password change', async () => {
     const blob = await c.sealRecord(made.key, 'note', ID, { title: 'old' });

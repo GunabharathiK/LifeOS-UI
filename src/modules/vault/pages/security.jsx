@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Download, Upload } from 'lucide-react';
+import { Download, Fingerprint, Trash2, Upload } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { RecordForm } from '../../../shared/components/form/record-form.jsx';
-import { Button, Card, ErrorNote, Modal, SkeletonList } from '../../../shared/components/ui/index.jsx';
+import { Button, Card, ErrorNote, IconButton, Modal, SkeletonList } from '../../../shared/components/ui/index.jsx';
+import { api } from '../../../shared/lib/api.js';
 import { formatInstant, todayKey } from '../../../shared/lib/dates.js';
-import { useUser } from '../../auth/index.js';
+import { canUseBiometrics, useUser } from '../../auth/index.js';
 import { Categories } from '../components/categories.jsx';
 import { masterPassword } from '../components/inputs.jsx';
 import { TYPES } from '../types.js';
@@ -23,6 +25,30 @@ function AutoLock() {
 }
 const CHANGE = [masterPassword({ name: 'using', label: 'Current master password' }), ...newMasterPassword];
 const ASK = [masterPassword({ autoFocus: true })];
+function FingerprintCard() {
+  const { info, fingerprint, addFingerprint, removeFingerprint } = useVault();
+  const [ready, setReady] = useState(null); // null while checking, then unsupported | no-device | yes
+  const [ask, setAsk] = useState(false);
+  useEffect(() => {
+    let on = true;
+    (async () => (await canUseBiometrics() ? (await api.get('/auth/passkeys')).length ? 'yes' : 'no-device' : 'unsupported'))().then((r) => on && setReady(r), () => on && setReady('unsupported'));
+    return () => { on = false; };
+  }, []);
+  const remove = (d) => removeFingerprint(d.credentialId).then(() => toast.success('Fingerprint unlock is off for that device'), (err) => toast.error(err.message));
+  return (
+    <>
+      <p className="mb-3 text-sm text-muted">Open the vault without typing the master password. ATM PINs, backups and changes here still ask for it. Anyone who knows this phone's screen lock PIN could open the vault too.</p>
+      {info.devices?.length > 0 && <ul className="mb-3 text-sm">{info.devices.map((d) => (
+        <li key={d.credentialId} className="flex min-h-12 items-center gap-3 border-b border-line/50"><Fingerprint className="size-5 shrink-0 text-sage-700" aria-hidden /><span className="min-w-0 flex-1 truncate font-medium">{d.name}{d === fingerprint && <span className="font-normal text-muted"> (this device)</span>}</span>
+          <IconButton label={`Turn off fingerprint unlock for ${d.name}`} icon={Trash2} onClick={() => remove(d)} /></li>
+      ))}</ul>}
+      {ready === 'unsupported' && !fingerprint && <p className="text-sm">This browser has no fingerprint or face unlock ready.</p>}
+      {ready === 'no-device' && <p className="text-sm">First add this device under <Link to="/settings" className="font-medium text-sage-700 underline">Settings, Fingerprint and face login</Link>. Then come back here.</p>}
+      {ready === 'yes' && !fingerprint && <Button variant="secondary" icon={Fingerprint} onClick={() => setAsk(true)}>Turn on for this device</Button>}
+      {ask && <Modal title="Turn on fingerprint unlock" onClose={() => setAsk(false)}><RecordForm fields={ASK} submitLabel="Continue" onCancel={() => setAsk(false)} onSubmit={async ({ password }) => { await addFingerprint(password); toast.success('Fingerprint unlock is on'); setAsk(false); }} /></Modal>}
+    </>
+  );
+}
 function Password() {
   const { changePassword } = useVault(); const [n, setN] = useState(0);
   return <RecordForm key={n} fields={CHANGE} check={checkRepeat} submitLabel="Change master password" onSubmit={async (v) => { await changePassword(v); toast.success('Master password changed'); setN(n + 1); }} />;
@@ -70,7 +96,7 @@ function Backup() {
   );
 }
 const EVENTS = {
-  'vault.created': 'Vault created', 'vault.unlocked': 'Vault unlocked', 'vault.unlock_failed': 'Wrong master password or recovery key', 'vault.locked': 'Vault locked', 'vault.erased': 'Vault erased', 'vault.password_changed': 'Master password changed', 'vault.recovery_changed': 'Recovery key changed',
+  'vault.created': 'Vault created', 'vault.unlocked': 'Vault unlocked', 'vault.unlock_failed': 'Wrong master password or recovery key', 'vault.locked': 'Vault locked', 'vault.erased': 'Vault erased', 'vault.password_changed': 'Master password changed', 'vault.recovery_changed': 'Recovery key changed', 'vault.device_added': 'Fingerprint unlock turned on', 'vault.device_removed': 'Fingerprint unlock turned off',
   'record.created': 'Record created', 'record.updated': 'Record updated', 'record.deleted': 'Record deleted', 'backup.created': 'Encrypted backup created', 'backup.restored': 'Backup restored',
 };
 const REASONS = { inactivity: 'no activity', left: 'left the vault', manual: 'by you' };
@@ -89,12 +115,13 @@ export function History() {
   );
 }
 export function Security() {
-  const [erasing, setErasing] = useState(false);
+  const { info } = useVault(); const [erasing, setErasing] = useState(false);
   return (
     <div className="grid items-start gap-4 xl:grid-cols-2">
+      <Card title="Fingerprint unlock"><FingerprintCard /></Card>
       <Card title="Automatic lock"><AutoLock /></Card>
       <Card title="Backup and restore"><Backup /></Card>
-      <Card title="Change master password"><Password /></Card>
+      <Card title="Change master password"><Password />{info.devices?.length > 0 && <p className="mt-3 text-xs text-muted">Fingerprint unlock turns off when you change it. Turn it on again afterwards.</p>}</Card>
       <div className="space-y-4">
         <Card title="Recovery key"><Recovery /></Card>
         <Card title="Categories"><Categories /></Card>

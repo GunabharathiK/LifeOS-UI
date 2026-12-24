@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, apiUrl } from '../../shared/lib/api.js';
+import { deviceName, deviceSecret } from '../auth/index.js';
 import * as crypt from './lib/crypto.js';
+import { enabledHere, thisDevice } from './lib/this-device.js';
 import { inBatches, parseBackup, reencrypt } from './lib/backup.js';
 import { clearCopied } from './lib/clipboard.js';
 
@@ -120,6 +122,26 @@ export function VaultProvider({ children }) {
         const { token, key } = await send('POST', '/unlock', { proof: who.proof });
         await enter({ token, key: await crypt.openVaultKey(who, key) });
       },
+      /** The check comes first: browsers want it right after a tap. */
+      async unlockWithFingerprint(device) {
+        const { credentialId, secret } = await deviceSecret({ salt: crypt.fromBase64(device.salt), credentialId: device.credentialId });
+        const who = await crypt.fromDevice(secret);
+        const { token, key } = await send('POST', '/unlock', { proof: who.proof, credentialId });
+        await enter({ token, key: await crypt.openVaultKey(who, key) });
+      },
+      async addFingerprint(password) {
+        const salt = crypt.randomBytes(32);
+        const { credentialId, secret } = await deviceSecret({ salt });
+        const who = await crypt.fromDevice(secret); const master = await fromMaster(password);
+        const key = await crypt.wrapForDevice(master, await verify(master), who);
+        await call('PUT', '/devices', { proof: master.proof, device: { credentialId, name: deviceName(), salt: crypt.toBase64(salt), proof: who.proof, key } });
+        thisDevice.set(credentialId); await refreshInfo();
+      },
+      async removeFingerprint(credentialId) {
+        await call('DELETE', '/devices', { credentialId });
+        if (thisDevice.get() === credentialId) thisDevice.set(null);
+        await refreshInfo();
+      },
       /** `using` is the current master password, or the recovery key when `method` says so. */
       async changePassword({ method = 'master', using, next }) {
         const who = method === 'recovery' ? await crypt.fromRecoveryKey(using) : await fromMaster(using);
@@ -178,6 +200,6 @@ export function VaultProvider({ children }) {
     };
   }, [load, lock, lockEverywhere]);
 
-  const value = useMemo(() => ({ status, error, info, notice, newRecoveryKey, records: data?.records ?? [], categories: data?.categories ?? [], ...actions }), [status, error, info, notice, newRecoveryKey, data, actions]);
+  const value = useMemo(() => ({ status, error, info, notice, newRecoveryKey, fingerprint: enabledHere(info), records: data?.records ?? [], categories: data?.categories ?? [], ...actions }), [status, error, info, notice, newRecoveryKey, data, actions]);
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;
 }

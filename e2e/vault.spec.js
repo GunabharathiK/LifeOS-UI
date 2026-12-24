@@ -201,6 +201,33 @@ test('a picture that is not a login goes back to Smart Upload', async ({ page, c
   await openWaiting(page); await dialog(page).getByRole('button', { name: 'Read it with Smart Upload' }).click();
   await expect(page).toHaveURL(/\/upload\/[a-f\d]{24}$/); await expect(page.getByRole('heading', { name: 'login.png' })).toBeVisible();
 });
+test('a fingerprint opens the vault, but not ATM PINs, and stops when the device is removed', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  const cdp = await page.context().newCDPSession(page); await cdp.send('WebAuthn.enable');
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, hasPrf: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  const finger = (isUserVerified) => cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified });
+  // Notes the secrets the sensor gives, so the last test can look for them everywhere.
+  const given = []; await page.exposeFunction('noteSecret', (b64) => { given.push(b64); });
+  await page.addInitScript(() => { const get = navigator.credentials.get.bind(navigator.credentials); navigator.credentials.get = async (o) => { const c = await get(o); const f = c?.getClientExtensionResults().prf?.results?.first; if (f) await window.noteSecret(btoa(String.fromCharCode(...new Uint8Array(f)))); return c; }; });
+  const d = dialog(page);
+  await page.goto('/settings'); await page.getByRole('button', { name: 'Add this device' }).click(); await d.getByLabel('Device name').fill('Vault phone'); await d.getByLabel('Your password').fill(OWNER.password);
+  await d.getByRole('switch', { name: /Also ask when I open/ }).click(); await d.getByRole('button', { name: 'Continue' }).click(); await expect(page.getByText('Vault phone')).toBeVisible();
+  await unlock(page, '/vault/security'); await page.getByRole('button', { name: 'Turn on for this device' }).click();
+  await d.getByLabel(/Master password/).fill('not the master password'); await d.getByRole('button', { name: 'Continue' }).click(); await expect(d.getByText('Master password is incorrect')).toBeVisible({ timeout: 20_000 });
+  await d.getByLabel(/Master password/).fill(MASTER); await d.getByRole('button', { name: 'Continue' }).click(); await expect(page.getByText('(this device)')).toBeVisible({ timeout: 20_000 }); await shot(page, 'vault-fingerprint-on');
+  // Opening the vault asks by itself, but not straight after locking it.
+  await page.goto('/vault/passwords'); await expect(page.getByText(S.site)).toBeVisible();
+  await page.getByRole('button', { name: 'Lock vault', exact: true }).click(); await page.waitForTimeout(1000); await locked(page); await shot(page, 'vault-fingerprint-lock');
+  await page.getByRole('button', { name: 'Unlock with fingerprint or face' }).click(); await expect(page.getByText(S.site)).toBeVisible();
+  await page.goto('/vault/bank'); await page.getByRole('button', { name: new RegExp(`^${S.bank}`) }).first().click(); await d.getByRole('button', { name: 'Reveal ATM PIN' }).click(); await expect(d.getByLabel(/Master password/)).toBeVisible();
+  // A refused finger leaves it locked, and the master password still works. The simulated sensor stays blocked after this.
+  await finger(false); await page.goto('/vault/passwords'); await locked(page);
+  await page.getByRole('button', { name: 'Unlock with fingerprint or face' }).click(); await expect(page.getByRole('alert')).toBeVisible(); await expect(page.getByText(S.site)).toHaveCount(0);
+  await unlock(page, '/vault/passwords'); await expect(page.getByText(S.site)).toBeVisible();
+  await page.goto('/settings'); await page.getByRole('button', { name: 'Remove Vault phone' }).click(); await page.getByRole('button', { name: 'Remove', exact: true }).click(); await expect(page.getByText('Vault phone')).toHaveCount(0);
+  await page.goto('/vault'); await locked(page); await expect(page.getByRole('button', { name: 'Unlock with fingerprint or face' })).toHaveCount(0);
+  expect(given.length).toBeGreaterThan(2); for (const g of new Set(given)) secrets.push(g, g.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, ''));
+});
 test('nothing readable reached the network, the console, browser storage or MongoDB', async ({ page }) => {
   await unlock(page, '/vault/passwords'); await expect(page.getByText(S.site)).toBeVisible();
   const kept = await page.evaluate(async () => {

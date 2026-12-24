@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Copy, Lock, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Copy, Fingerprint, Lock, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { RecordForm } from '../../../shared/components/form/record-form.jsx';
@@ -49,13 +49,32 @@ export function EraseDialog({ onClose }) {
     </Modal>
   );
 }
+const UNLOCK_AFTER = [masterPassword()]; // no focus, so a phone's keyboard doesn't cover the fingerprint question
+function FingerprintUnlock({ device }) {
+  const { unlockWithFingerprint, notice } = useVault();
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(null);
+  const asked = useRef(false);
+  const attempt = useCallback(async (quiet) => {
+    setBusy(true); setError(null);
+    try { await unlockWithFingerprint(device); } catch (err) { if (!quiet) setError(err.message); setBusy(false); }
+  }, [unlockWithFingerprint, device]);
+  // Asks by itself when the vault is opened, but not right after it was locked.
+  useEffect(() => { if (!asked.current && !notice) { asked.current = true; attempt(true); } }, [attempt, notice]);
+  return (
+    <div className="mb-5 border-b border-line pb-5">
+      <Button className="w-full" icon={Fingerprint} loading={busy} onClick={() => attempt(false)}>Unlock with fingerprint or face</Button>
+      {error && <p role="alert" className="mt-3 rounded-lg bg-rose-soft p-3 text-sm text-rose">{error}</p>}
+    </div>
+  );
+}
 export function LockPage() {
-  const { unlock, changePassword, info, notice } = useVault();
+  const { unlock, changePassword, info, notice, fingerprint } = useVault();
   const [mode, setMode] = useState(null);
   return (
-    <Screen icon={Lock} title="Vault locked" text="Enter your master password to open it. This is not your LifeOS password.">
+    <Screen icon={Lock} title="Vault locked" text={fingerprint ? 'Use your fingerprint or face, or your master password.' : 'Enter your master password to open it. This is not your LifeOS password.'}>
       {notice && <p role="status" className="mb-4 rounded-lg bg-sage-50 p-3 text-sm text-sage-700">{notice}</p>}
-      <RecordForm fields={UNLOCK} submitLabel="Unlock vault" onSubmit={({ password }) => unlock(password)} />
+      {fingerprint && <FingerprintUnlock device={fingerprint} />}
+      <RecordForm fields={fingerprint ? UNLOCK_AFTER : UNLOCK} submitLabel="Unlock vault" onSubmit={({ password }) => unlock(password)} />
       <div className="mt-5 flex flex-wrap gap-x-4 border-t border-line pt-3 text-sm">
         {info.hasRecovery && <button type="button" className="min-h-11 font-medium text-sage-700 underline" onClick={() => setMode('recover')}>Use recovery key</button>}
         <button type="button" className="min-h-11 text-muted underline" onClick={() => setMode('erase')}>{info.hasRecovery ? 'Erase vault' : 'Forgot it? Erase and start again'}</button>

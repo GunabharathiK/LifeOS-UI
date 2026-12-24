@@ -2,6 +2,7 @@ import { calibrate, checkKdf, derive } from './kdf.js';
 
 /*
  * master password -> Argon2id -> base key -> HKDF -> proof (sent to the server) and wrapping keys (never leave this file)
+ * fingerprint -> passkey secret -> HKDF -> its own proof and a wrapping key for the vault key only
  * vault key: random, opens every record, held as a non-extractable key while unlocked
  * pin key:   random, opens ATM PINs only, unwrapped for one operation at a time after the master password is typed again
  * Every encryption uses a new salt (so a new AES key) and a new nonce. The context string is authenticated,
@@ -73,6 +74,17 @@ function formatRecoveryKey(bytes) {
 export async function fromRecoveryKey(input) {
   const base = await baseKey(parseRecoveryKey(input));
   return { method: 'recovery', base, proof: await proofOf(base) };
+}
+
+/** The secret a passkey gives after a fingerprint check. It is already 256 random bits. The bytes are wiped here. */
+export async function fromDevice(secret) {
+  const base = await baseKey(secret); secret.fill(0);
+  return { method: 'device', base, proof: await proofOf(base) };
+}
+/** Wraps the vault key for a fingerprint. The PIN key is left out on purpose. */
+export async function wrapForDevice(master, keys, device) {
+  const raw = await decrypt(master.base, ['key', master.method, 'vault'], keys.vault);
+  try { return await encrypt(device.base, ['key', 'device', 'vault'], raw); } finally { raw.fill(0); }
 }
 
 async function masterFor(password, raw) {
